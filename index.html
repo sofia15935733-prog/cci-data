@@ -1,0 +1,763 @@
+<meta charset="utf-8">
+<style>
+  :root { --red:#f26d6d; --yellow:#ffe94d; --line:#8a8a8a; --ink:#1f2933; --muted:#6b7785; --bg:#f4f6f8; --card:#fff; --accent:#1f6feb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .row { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+  select, input[type=text], textarea { font:inherit; padding:6px 8px; border:1px solid #c5ccd3; border-radius:8px; background:#fff; }
+  input[type=text] { flex:1; min-width:260px; }
+  textarea { width:100%; min-height:70px; }
+  button, .btn { font:inherit; padding:7px 14px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:8px; cursor:pointer; }
+  button.ghost, .btn.ghost { background:#fff; color:var(--accent); }
+  button:hover { filter:brightness(.95); }
+  .note { font-size:12.5px; color:var(--muted); }
+  #status { font-size:13px; margin-top:8px; }
+  #status.err { color:#c0392b; } #status.ok { color:#1e8449; }
+  details summary { cursor:pointer; font-weight:600; }
+  /* ---- 仿原 PDF 的頁面 ---- */
+  .cap { display:flex; align-items:center; gap:10px; width:794px; max-width:100%; margin:18px auto 6px; font-size:13px; color:var(--muted); }
+  .cap button { padding:3px 10px; font-size:12px; }
+  .page { position:relative; width:794px; min-height:1123px; margin:0 auto 14px; background:#fff; color:#000; box-shadow:0 1px 4px rgba(0,0,0,.25); display:flex; flex-direction:column; padding:30px 36px 28px; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif; }
+  .ph { display:grid; grid-template-columns:1fr auto 1fr; font-size:12px; margin-bottom:14px; }
+  .pf { display:flex; justify-content:space-between; font-size:12px; margin-top:0; padding-top:14px; }
+  .pop { align-self:center; border:1px solid #c9c9b8; border-radius:8px; background:#fff; box-shadow:0 0 6px rgba(0,0,0,.12); margin:auto 0; max-width:100%; }
+  .pop-h { display:flex; justify-content:space-between; align-items:center; padding:12px 16px 10px; font-weight:700; font-size:14px; border-bottom:1px solid #e5e5dc; }
+  .pop-h i { width:14px; height:14px; border:1px solid #777; border-radius:3px; display:block; }
+  .pop-b { padding:10px 16px 14px; font-size:13px; }
+  .pop-b p { margin:0; line-height:1.5; }
+  .pop-f { border-top:1px solid #e5e5dc; padding:12px 16px; text-align:right; }
+  .pop-f span { display:inline-block; padding:6px 16px; border:1px solid #4c8a4c; color:#4c8a4c; border-radius:6px; font-size:13px; }
+  table.tbl { border-collapse:collapse; font-size:12.5px; margin-top:8px; }
+  .tbl th, .tbl td { border:1px solid #222; padding:1px 4px; text-align:left; white-space:nowrap; line-height:1.35; }
+  .tbl th { background:#fff; font-weight:400; white-space:normal; min-width:62px; max-width:96px; vertical-align:top; }
+  .tbl th.hi { background:var(--yellow); }
+  .tbl tr.first td { background:var(--red); }
+  .tbl tr.last td { background:var(--yellow); }
+  .tbl td.s { background:var(--red); } .tbl td.e { background:var(--yellow); }
+  .tbl td.na { color:#999; }
+  /* 總指數銜接表（仿 Excel） */
+  .xlwrap { flex:1; background:#a6a6a6; margin:10px 0 0; }
+  .xl { width:fit-content; max-width:100%; background:#fff; border:2px solid #1a3fb0; margin:0; font-family:"Times New Roman","Noto Serif TC",serif; font-size:12px; }
+  .xl .warn { color:#e00; font-weight:700; background:#fff8d8; border-bottom:1px solid #999; padding:4px 6px; font-size:12px; }
+  /* 彈窗後方的淡化平台頁面 */
+  .bg { position:absolute; top:58px; left:36px; right:36px; opacity:.3; font-size:10.5px; line-height:1.5; color:#333; pointer-events:none; z-index:0; }
+  .bg .n { text-align:center; color:#3b3bd6; font-weight:700; font-size:11.5px; margin:8px 0; }
+  .bg .h { text-align:center; color:#e0334f; font-weight:700; font-size:15px; margin:12px 0; }
+  .bg .u { margin:3px 0; }
+  .bg .q span.b { display:inline-block; border:1px solid #888; border-radius:3px; padding:0 8px; margin-left:6px; }
+  .bg .sec { font-weight:700; color:#e0334f; margin:12px 0 4px 16px; font-size:12px; }
+  .bg .c { display:grid; grid-template-columns:150px 1fr; gap:2px 8px; margin-bottom:6px; }
+  .bg .cl { color:#e0334f; }
+  .bg .it { display:grid; grid-template-columns:repeat(4,1fr); gap:0 6px; }
+  .pop, .ph, .pf { position:relative; z-index:1; }
+  .xl .ttl { text-align:center; font-weight:700; font-size:14px; padding:14px 0 6px; }
+  .xl .base { text-align:right; font-size:11px; padding:0 4px 2px; }
+  .xl table.tbl { margin:0; width:100%; font-size:12px; }
+  .xl .tbl th, .xl .tbl td { text-align:center; padding:2px 6px; min-width:44px; max-width:none; }
+  .xl .note { font-size:11px; padding:3px 4px; border-top:1px solid #333; }
+  @page { size:A4; margin:0; }
+  @media print {
+    .no-print, .cap, .card { display:none !important; }
+    body { background:#fff; }
+    .wrap { max-width:none; padding:0; }
+    .page { box-shadow:none; margin:0; width:210mm; min-height:297mm; break-after:page; page-break-after:always; }
+    .page:last-child { break-after:auto; page-break-after:auto; }
+  }
+</style>
+
+<div class="wrap">
+  <h1>營造工程物價指數（CCI）報表產生器</h1>
+  <div class="sub">資料來源：行政院主計總處 CCI 計算平台｜基期：民國110年＝100｜CCI 是「月」資料，沒有「日」</div>
+
+  <div class="card no-print">
+    <div class="row">
+      <strong>查詢期間</strong>
+      <span>起
+        <select id="sy"></select> 年 <select id="sm"></select> 月
+      </span>
+      <span>迄
+        <select id="ey"></select> 年 <select id="em"></select> 月
+      </span>
+      <button id="btnSubmit">送出</button>
+      <button id="btnAll" class="ghost">全部</button>
+      <button id="btn12" class="ghost">近12個月</button>
+      <button id="btn6" class="ghost">近6個月</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnXlsx">下載 Excel</button>
+      <button id="btnCopy" class="ghost">複製全部（貼到 Excel 保留顏色）</button>
+      <button id="btnCsv" class="ghost">下載 CSV</button>
+      <button id="btnOpen" class="ghost">開新分頁（列印／存 PDF）</button>
+      <button id="btnPrint" class="ghost">列印</button>
+      <button id="btnImgs" class="ghost">全部存成圖片</button>
+    </div>
+    <p class="note">在 CodePen 編輯畫面的預覽區，瀏覽器會擋下「下載」與「列印」。按了沒反應時：可用「複製全部」貼到 Excel；或按「開新分頁」，到新分頁按 Ctrl+P（Mac：⌘+P）存成 PDF；也可以把檔案存成 .html，直接用瀏覽器開啟。</p>
+    <div id="status"></div>
+  </div>
+
+  <div class="card no-print">
+    <details>
+      <summary>進階：更新／手動匯入資料</summary>
+      <p class="note">網頁開啟時會自動讀取最新資料。若自動更新失敗，也可以手動匯入：把平台查詢回傳的內容整段貼上（或匯入下載的 CSV），會依欄位名稱自動合併到對應月份。</p>
+      <div class="row">
+        <label class="btn ghost">匯入 CSV
+          <input id="file" type="file" accept=".csv,.txt,.tsv" multiple hidden>
+        </label>
+      </div>
+      <p><textarea id="paste" placeholder="或貼上平台表格內容（含標題列，逗號或 Tab 分隔皆可）"></textarea></p>
+      <button id="btnPaste" class="ghost">解析貼上的內容</button>
+
+      <hr style="border:none;border-top:1px solid #e3e7eb;margin:16px 0">
+      <p class="note"><strong>自動更新：</strong>網頁開啟時會自動讀取最新資料（前 10 頁的各組指數）。想立刻重新讀取可按下方按鈕。</p>
+      <div class="row"><button id="btnReload" class="ghost">重新讀取最新資料</button></div>
+    </details>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2,'0');
+
+  /* ★ 資料網址：貼上你 GitHub 專案裡 cci.json 的 Raw 網址（設定一次，所有使用者開啟網頁都會自動讀到最新資料） */
+  const DATA_URL = 'https://raw.githubusercontent.com/sofia15935733-prog/cci-data/main/cci.json';
+
+  /* ---------- 欄位定義 ---------- */
+  const COLS = {
+    N2cem:'不含2.預拌混凝土之水泥及其製品類指數',
+    Nmet:'不含16.鋼筋、17.型鋼、18.鋼板之金屬製品類指數',
+    Nasp71:'不含71.瀝青混凝土之瀝青及其製品類指數',
+    Tex5:'不含2.預拌混凝土、16.鋼筋、17.型鋼、18.鋼板、71.瀝青混凝土之總指數',
+    S2:'2.預拌混凝土指數', S16:'16.鋼筋指數', S17:'17.型鋼指數', S18:'18.鋼板指數', S71:'71.瀝青混凝土指數',
+    Tex2:'不含2.預拌混凝土之總指數',
+    Mex16:'不含16.鋼筋之金屬製品類指數', Tex16:'不含16.鋼筋之總指數',
+    Mex17:'不含17.型鋼之金屬製品類指數', Tex17:'不含17.型鋼之總指數',
+    Mex18:'不含18.鋼板之金屬製品類指數', Tex18:'不含18.鋼板之總指數',
+    Tex71:'不含71.瀝青混凝土之總指數',
+    TexGMA:'不含砂石及級配類、金屬製品類、瀝青及其製品類之總指數',
+    G:'砂石及級配類指數', M:'金屬製品類指數', A:'瀝青及其製品類指數',
+    TexG:'不含砂石及級配類之總指數', TexM:'不含金屬製品類之總指數', TexA:'不含瀝青及其製品類之總指數',
+    TOT:'總指數'
+  };
+  const HI = new Set(['S2','S16','S17','S18','S71','G','M','A']);
+  const TABLES = [
+    ['① 排除預拌混凝土、鋼筋、型鋼、鋼板、瀝青混凝土', ['N2cem','Nmet','Nasp71','Tex5','S2','S16','S17','S18','S71']],
+    ['② 不含預拌混凝土', ['N2cem','Tex2','S2']],
+    ['③ 不含鋼筋', ['Mex16','Tex16','S16']],
+    ['④ 不含型鋼', ['Mex17','Tex17','S17']],
+    ['⑤ 不含鋼板', ['Mex18','Tex18','S18']],
+    ['⑥ 不含瀝青混凝土', ['Nasp71','Tex71','S71']],
+    ['⑦ 不含砂石、金屬、瀝青三類之總指數', ['TexGMA','G','M','A']],
+    ['⑧ 不含砂石及級配類', ['TexG','G']],
+    ['⑨ 不含金屬製品類', ['TexM','M']],
+    ['⑩ 不含瀝青及其製品類', ['TexA','A']]
+  ];
+
+  /* ---------- 內建資料（民國112/09～115/10，共38個月；取自平台截圖） ---------- */
+  const BLOCKS = [
+    { keys:['N2cem','Nmet','Nasp71','Tex5','S2','S16','S17','S18','S71'], rows:`
+121.12 112.65 140.05 110.45 121.08 92.19 100.75 94.17 116.28
+121.05 112.71 140.05 110.85 121.40 91.11 100.85 94.90 116.40
+121.23 112.64 140.05 110.86 121.40 90.12 100.62 94.90 116.40
+121.33 112.55 140.05 111.14 121.66 92.57 100.91 95.84 116.40
+122.29 112.83 140.05 111.33 123.44 92.36 101.52 98.38 116.40
+122.43 112.81 140.05 111.50 123.94 92.79 101.45 98.55 116.40
+122.35 112.84 140.62 111.79 124.17 90.70 101.38 98.52 116.32
+122.47 113.33 140.62 112.48 124.26 91.80 100.95 97.93 116.24
+122.91 113.93 140.62 113.29 124.45 91.40 100.35 97.82 116.24
+123.18 114.22 140.62 113.98 124.64 89.60 99.79 97.87 116.87
+123.41 114.25 140.62 114.11 124.79 89.96 99.04 97.80 116.75
+123.22 114.05 140.87 114.13 124.98 88.11 98.33 96.85 116.51
+123.11 113.93 141.00 114.09 124.87 86.64 97.37 95.57 116.51
+123.33 113.80 141.00 114.36 124.87 86.87 96.94 94.43 116.51
+123.43 114.19 141.05 114.70 124.64 87.25 97.63 94.54 117.16
+123.58 114.17 141.07 114.68 124.57 85.26 97.35 94.26 119.42
+124.21 114.08 141.07 114.83 124.69 83.84 97.02 93.83 120.30
+124.25 114.26 141.07 115.17 124.69 84.94 96.83 93.65 120.38
+124.36 114.69 141.07 115.49 124.71 86.45 97.34 93.71 120.38
+124.39 114.83 141.07 115.70 124.75 84.31 97.09 93.90 120.38
+124.43 114.78 141.07 115.68 124.82 81.95 96.75 93.59 120.65
+124.44 114.49 141.07 115.67 124.79 79.72 96.19 93.21 121.18
+124.53 114.43 141.14 115.88 124.56 77.40 95.81 91.99 121.60
+124.47 114.48 141.14 115.94 124.20 80.71 95.56 91.55 121.75
+124.44 114.74 141.14 116.09 123.89 79.55 95.16 91.70 121.71
+124.26 114.79 141.14 116.79 123.87 78.12 94.94 91.90 121.63
+124.17 115.27 141.14 117.24 123.86 77.41 94.48 91.89 121.63
+124.26 115.33 141.14 117.51 123.80 77.80 94.10 91.89 121.63
+124.41 116.46 141.14 118.84 123.67 77.81 94.22 92.20 122.43
+124.51 117.51 141.07 119.77 123.60 79.41 95.37 93.10 122.48
+124.57 118.82 163.30 120.36 123.69 82.76 97.09 94.00 126.49
+124.72 122.12 172.17 121.93 123.30 87.72 98.84 98.00 135.90
+125.00 124.20 175.38 123.55 123.23 88.18 100.59 98.77 135.62
+125.15 125.73 175.71 124.24 123.19 86.19 101.76 99.73 137.66
+125.24 125.53 175.71 124.63 122.92 83.49 101.78 100.29 137.69
+125.26 125.30 175.71 125.17 122.77 83.17 101.66 100.23 138.51
+125.29 125.36 175.71 126.13 122.47 84.36 101.44 100.51 139.67
+125.57 125.53 175.97 126.19 122.36 85.50 102.44 101.36 141.88` },
+    { keys:['Tex2'], rows:`107.59 107.80 107.69 108.22 108.42 108.60 108.59 109.23 109.80 110.13 110.23 109.97 109.70 109.91 110.27 110.05 110.01 110.40 110.84 110.76 110.46 110.18 110.04 110.45 110.42 110.81 111.06 111.30 112.38 113.38 114.42 116.59 118.02 118.47 118.48 118.88 119.80 120.09` },
+    { keys:['Mex16','Tex16'], rows:`
+107.61 111.43
+107.75 111.80
+107.63 111.80
+107.78 112.09
+108.42 112.53
+108.41 112.72
+108.39 112.98
+108.45 113.50
+108.55 114.13
+108.52 114.68
+108.26 114.76
+107.81 114.74
+107.26 114.62
+106.92 114.80
+107.39 115.09
+107.25 115.09
+107.04 115.22
+107.05 115.48
+107.47 115.76
+107.48 115.92
+107.30 115.90
+106.90 115.86
+106.61 115.96
+106.50 115.95
+106.51 116.01
+106.49 116.55
+106.58 116.88
+106.48 117.06
+107.18 118.12
+108.26 118.92
+109.69 119.58
+112.54 121.12
+114.39 122.48
+115.74 123.14
+115.70 123.42
+115.53 123.84
+115.51 124.58
+116.05 124.72` },
+    { keys:['Mex17','Tex17'], rows:`
+100.27 109.63
+99.76 109.86
+99.20 109.77
+100.56 110.28
+100.74 110.65
+100.98 110.88
+99.86 110.90
+100.60 111.53
+100.60 112.11
+99.75 112.47
+99.95 112.61
+98.81 112.44
+97.87 112.21
+97.86 112.43
+98.22 112.70
+97.12 112.51
+96.29 112.50
+96.94 112.87
+97.92 113.26
+96.84 113.20
+95.52 112.94
+94.18 112.71
+92.81 112.57
+94.58 112.92
+94.07 112.88
+93.34 113.24
+93.13 113.50
+93.36 113.73
+93.83 114.73
+95.17 115.59
+97.55 116.48
+101.80 118.37
+102.91 119.61
+102.50 119.96
+101.00 119.94
+100.73 120.31
+101.42 121.14
+102.17 121.34` },
+    { keys:['Mex18','Tex18'], rows:`
+100.58 109.39
+100.13 109.61
+99.60 109.51
+100.75 110.01
+100.88 110.35
+101.06 110.57
+100.09 110.59
+100.66 111.18
+100.55 111.72
+99.70 112.04
+99.72 112.14
+98.66 111.95
+97.74 111.71
+97.71 111.91
+98.16 112.21
+97.18 112.01
+96.43 111.99
+96.96 112.34
+97.89 112.75
+96.91 112.68
+95.74 112.41
+94.50 112.16
+93.34 112.03
+94.82 112.36
+94.29 112.30
+93.60 112.64
+93.33 112.87
+93.45 113.07
+93.85 114.04
+95.18 114.91
+97.51 115.84
+101.23 117.69
+102.50 118.97
+102.34 119.35
+101.04 119.32
+100.79 119.67
+101.31 120.45
+102.10 120.69` },
+    { keys:['Tex71'], rows:`109.14 109.36 109.26 109.78 110.16 110.38 110.40 110.99 111.53 111.83 111.94 111.74 111.48 111.67 111.96 111.71 111.67 112.02 112.42 112.36 112.09 111.82 111.66 111.99 111.92 112.27 112.50 112.71 113.66 114.56 115.43 117.17 118.47 118.82 118.81 119.14 119.91 120.12` },
+    { keys:['TexGMA','G','M','A'], rows:`
+112.11 105.43 100.37 117.70
+112.52 106.11 99.99 117.82
+112.53 106.57 99.49 117.82
+112.83 107.35 100.64 117.82
+113.25 107.68 100.90 117.82
+113.49 107.76 101.08 117.82
+113.83 107.33 100.17 117.75
+114.45 107.95 100.67 117.67
+115.21 107.95 100.56 117.67
+115.88 107.95 99.77 118.29
+116.02 107.95 99.78 118.17
+116.09 107.97 98.72 117.95
+116.04 107.99 97.78 117.95
+116.33 108.05 97.68 117.95
+116.58 108.03 98.12 118.59
+116.55 108.02 97.17 120.79
+116.72 108.20 96.44 121.64
+117.03 108.21 96.93 121.72
+117.30 108.15 97.81 121.72
+117.51 108.15 96.89 121.72
+117.50 108.11 95.77 121.98
+117.52 107.95 94.59 122.50
+117.70 107.65 93.42 122.91
+117.70 107.49 94.79 123.05
+117.77 107.49 94.30 123.02
+118.45 107.49 93.66 122.94
+118.84 107.62 93.41 122.94
+119.08 107.69 93.52 122.94
+120.25 107.56 93.92 123.71
+121.04 107.41 95.22 123.76
+121.48 107.46 97.47 128.39
+122.60 107.92 101.21 137.83
+123.98 107.11 102.45 137.66
+124.50 107.11 102.36 139.66
+124.85 107.06 101.17 139.69
+125.38 107.06 100.93 140.48
+126.26 107.06 101.44 141.62
+126.29 107.10 102.23 143.78` },
+    { keys:['TexG'], rows:`109.33 109.55 109.43 109.93 110.31 110.53 110.56 111.13 111.67 111.99 112.10 111.89 111.63 111.82 112.12 111.92 111.88 112.24 112.65 112.58 112.31 112.06 111.91 112.24 112.18 112.53 112.76 112.96 113.94 114.84 115.79 117.70 119.01 119.41 119.39 119.74 120.54 120.79` },
+    { keys:['TexM'], rows:`112.08 112.49 112.51 112.82 113.23 113.45 113.76 114.36 115.08 115.73 115.87 115.93 115.88 116.15 116.41 116.43 116.62 116.92 117.17 117.37 117.36 117.40 117.56 117.56 117.63 118.27 118.65 118.87 120.00 120.75 121.28 122.59 123.87 124.41 124.74 125.26 126.13 126.21` },
+    { keys:['TexA'], rows:`109.10 109.33 109.23 109.74 110.13 110.35 110.37 110.96 111.49 111.80 111.91 111.71 111.45 111.64 111.93 111.68 111.64 111.99 112.39 112.33 112.05 111.79 111.63 111.95 111.89 112.24 112.47 112.67 113.63 114.53 115.39 117.12 118.42 118.77 118.76 119.09 119.86 120.07` }
+  ];
+  /* 總指數（銜接表）：民國年 → 1~12月 */
+  const TOT = {
+    112:'108.69 109.21 109.49 109.60 109.00 108.76 108.96 109.04 109.25 109.48 109.38 109.88',
+    113:'110.26 110.48 110.50 111.07 111.60 111.91 112.02 111.82 111.56 111.75 112.04 111.84',
+    114:'111.81 112.16 112.56 112.49 112.23 111.97 111.83 112.15 112.09 112.43 112.66 112.86',
+    115:'113.81 114.69 115.62 117.50 118.77 119.16 119.14 119.48 120.26 120.50'
+  };
+
+  /* ---------- 資料庫 ---------- */
+  const DB = {};              // 'YYY/MM' -> {key: value}
+  const put = (ym,k,v) => { (DB[ym] = DB[ym] || {})[k] = v; };
+  const months = [];
+  for (let y=112,m=9; !(y===115 && m===11); ) { months.push(y+'/'+pad(m)); if(++m>12){m=1;y++;} }
+  BLOCKS.forEach(b => {
+    const nums = b.rows.trim().split(/\s+/).map(Number), k = b.keys.length;
+    if (nums.length !== k*months.length) console.warn('資料筆數不符', b.keys, nums.length);
+    months.forEach((ym,i) => b.keys.forEach((key,j) => put(ym,key,nums[i*k+j])));
+  });
+  Object.entries(TOT).forEach(([y,s]) => s.split(' ').forEach((v,i) => put(y+'/'+pad(i+1),'TOT',Number(v))));
+
+  const avail = () => Object.keys(DB).filter(ym => Object.keys(DB[ym]).some(k => k!=='TOT')).sort();
+
+  /* ---------- 選單 ---------- */
+  const mk = (sel, vals, fmt) => { sel.innerHTML = vals.map(v => `<option value="${v}">${fmt?fmt(v):v}</option>`).join(''); };
+  function fillSelects(keep){
+    const a = avail(), ys = [...new Set(a.map(s=>+s.split('/')[0]))];
+    const old = keep ? ['sy','sm','ey','em'].map(i=>$('#'+i).value) : null;
+    ['sy','ey'].forEach(i => mk($('#'+i), ys));
+    ['sm','em'].forEach(i => mk($('#'+i), [...Array(12)].map((_,k)=>k+1)));
+    if (old) { ['sy','sm','ey','em'].forEach((i,n)=>{ $('#'+i).value = old[n]; }); }
+    else setRange(a[0], a[a.length-1]);
+  }
+  function setRange(a,b){
+    const [y1,m1]=a.split('/').map(Number), [y2,m2]=b.split('/').map(Number);
+    $('#sy').value=y1; $('#sm').value=m1; $('#ey').value=y2; $('#em').value=m2;
+  }
+  const getRange = () => [ $('#sy').value+'/'+pad($('#sm').value), $('#ey').value+'/'+pad($('#em').value) ];
+
+  /* ---------- 繪製 ---------- */
+  const f2 = v => (v==null || isNaN(v)) ? '<td class="na">—</td>' : `<td>${v.toFixed(2)}</td>`;
+
+  function tableHTML(title, keys, list){
+    // 黃色標記＝到期月份的前一個月；紅色＝起始月份
+    const mk = list.length > 1 ? prevYM(list[list.length-1]) : null;
+    let h = `<table class="tbl" data-title="${title}"><thead><tr><th>年/月</th>`;
+    keys.forEach(k => h += `<th class="${HI.has(k)?'hi':''}">${DISP(k)}</th>`);
+    h += '</tr></thead><tbody>';
+    list.forEach((ym,i) => {
+      const cls = i===0 ? 'first' : (ym===mk ? 'last' : '');
+      h += `<tr class="${cls}"><td>${ym}</td>` + keys.map(k => f2(DB[ym] && DB[ym][k])).join('') + '</tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function gridHTML(a,b){
+    const y1 = +a.split('/')[0], y2 = +b.split('/')[0], title = '⑪ 營造工程物價指數（總指數）銜接表';
+    // 黃色標記＝到期月份的前一個月（例：115/01～115/03 → 標 115/02）
+    const [by,bm] = b.split('/').map(Number), prev = bm===1 ? (by-1)+'/12' : by+'/'+pad(bm-1), mark = prev>=a ? prev : null;
+    let h = `<div class="xlwrap"><div class="xl"><div class="warn">本檔包含本表及「年增率」2個工作表，目前本表為指數銜接表，如需參考歷年年增率，請切換至「年增率」工作表進行查詢。</div><div class="ttl">營造工程物價指數(總指數)銜接表</div><div class="base">資料來源：行政院主計總處　指數基期：民國110年=100</div><table class="tbl" data-title="${title}"><thead><tr><th>民國年</th>`;
+    for (let m=1;m<=12;m++) h += `<th>${m}月</th>`;
+    h += '<th>累計平均</th></tr></thead><tbody>';
+    for (let y=y1;y<=y2;y++){
+      const vals = [];
+      h += `<tr><td>${y}</td>`;
+      for (let m=1;m<=12;m++){
+        const ym = y+'/'+pad(m), v = DB[ym] && DB[ym].TOT;
+        if (v!=null) vals.push(v);
+        const cls = ym===a ? 's' : (ym===mark ? 'e' : '');
+        h += v==null ? '<td class="na"></td>' : `<td class="${cls}">${v.toFixed(2)}</td>`;
+      }
+      h += vals.length ? `<td>${(vals.reduce((s,x)=>s+x,0)/vals.length).toFixed(2)}</td>` : '<td class="na"></td>';
+      h += '</tr>';
+    }
+    return h + '</tbody></table><div class="note">說明：由於受查者延誤或更正報價，最近3個月資料均可能修正。累計平均＝該年已公布各月之簡單平均。<br>標記：紅色＝起始月份，黃色＝到期月份的前一個月。</div></div></div>';
+  }
+
+  function render(){
+    let [a,b] = getRange();
+    if (a>b) { [a,b]=[b,a]; setRange(a,b); }
+    const list = avail().filter(ym => ym>=a && ym<=b);
+    const pages = TABLES.map(([t,k],i) => ({cap:t, html:popup(tableHTML(t,k,list)), bg:bgHTML(CHK[i],a,b)}))
+      .concat([{cap:'⑪ 營造工程物價指數(總指數)銜接表', html:gridHTML(a,b)}]);
+    $('#out').innerHTML = pages.map((p,i) =>
+      `<div class="cap no-print"><span>${p.cap}</span><button class="ghost" data-c="${i}">複製表格</button><button class="ghost" data-i="${i}">存成圖片</button></div>` + frame(p.html, i+1, pages.length, p.bg)
+    ).join('');
+    const all = avail();
+    setStatus(`顯示 ${a} ～ ${b}（共 ${list.length} 個月）。資料庫涵蓋 ${all[0]} ～ ${all[all.length-1]}。`, 'ok');
+  }
+  function setStatus(msg, cls){ const s=$('#status'); s.textContent=msg; s.className=cls||''; }
+
+  /* ---------- 頁首／頁尾／彈窗外框（仿原 PDF） ---------- */
+  const CCI_URL = 'https://www.stat.gov.tw/CCI/CCI_Site/index.aspx';
+  const DISP = k => {
+    if (k === 'TexGMA') return '不含[砂石及級配類]、[金屬製品類]、[瀝青及其製品類]之總指數';
+    return COLS[k]
+      .replace(/之(水泥及其製品類|金屬製品類|瀝青及其製品類)指數$/, '之[$1]指數')
+      .replace(/^不含(砂石及級配類|金屬製品類|瀝青及其製品類)之總指數$/, '不含[$1]之總指數');
+  };
+  function stamp(){
+    const d = new Date(), h = d.getHours();
+    return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${h<12?'上午':'下午'}${h%12||12}:${pad(d.getMinutes())}`;
+  }
+  const popup = table => `<div class="pop"><div class="pop-h"><span>營造工程物價指數</span><i></i></div><div class="pop-b"><p>資料來源：行政院主計總處</p><p>基期：民國110年=100</p>${table}</div><div class="pop-f"><span>關閉</span></div></div>`;
+  function prevYM(ym){ const [y,m] = ym.split('/').map(Number); return m===1 ? (y-1)+'/12' : y+'/'+pad(m-1); }
+
+  /* 彈窗後方的平台頁面（淡化）；CHK＝每一頁在平台上勾選的項目／中分類 */
+  const CHK = [ {i:[2,16,17,18,71]}, {i:[2]}, {i:[16]}, {i:[17]}, {i:[18]}, {i:[71]},
+                {c:['m2','m4','m9']}, {c:['m2']}, {c:['m4']}, {c:['m9']} ];
+  const PLAT = [
+    ['一 . 材料類', [
+      ['m1','(一)水泥及其製品類(1-7)','1.水泥 2.預拌混凝土 3.預力基樁 4.混凝土磚 5.鋼筋混凝土管 6.預鑄人孔、陰井、溝蓋板及緣石 7.其他水泥製品'],
+      ['m2','(二)砂石及級配類(8-10)','8.砂 9.卵石及塊石 10.級配料'],
+      ['m3','(三)磚瓦瓷類(11-15)','11.瓦片及紅磚 12.磁磚 13.隔熱磚 14.陶瓷面盆 15.抽水馬桶'],
+      ['m4','(四)金屬製品類(16-36)','16.鋼筋 17.型鋼 18.鋼板 19.不銹鋼製品 20.鍍鋅鋼管 21.輕鋼架 22.不銹鋼門窗 23.鋁門窗 24.不銹鋼捲門 25.防火鋼門 26.焊接鋼絲網 27.五金 28.預力鋼線 29.鋼鐵繫件 30.金屬帷幕牆材料 31.錨釘及岩栓 32.鑄鐵製品 33.鍍鋅隔柵板 34.金屬護欄 35.烤漆浪板 36.其他金屬製品'],
+      ['m5','(五)木材及其製品類(37-41)','37.木門 38.木板 39.清水木模 40.普通模板 41.其他木製品'],
+      ['m6','(六)塑膠製品類(42-49)','42.高密度聚乙烯(HDPE)管 43.塑膠硬管(HDPE管除外) 44.塑膠地磚 45.塑鋼門窗 46.浴缸 47.安全護網 48.路面標誌 49.其他塑膠製品'],
+      ['m7','(七)油漆塗裝類(50-53)','50.油漆 51.水泥漆 52.熱拌塑膠漆(含反光漆) 53.防火披覆塗料'],
+      ['m8','(八)機電設備類(54-69)','54.電梯 55.電線電纜 56.照明開關及插座 57.電力開關 58.泵浦 59.變壓器 60.配電盤 61.發電機 62.感知器 63.火警受信總機 64.照明設備 65.斷路器 66.冷凍空調設備 67.通信器材及材料 68.監控設備 69.其他機電設備類製品'],
+      ['m9','(九)瀝青及其製品類(70-71)','70.瀝青 71.瀝青混凝土'],
+      ['m10','(十)雜項類(72-86)','72.玻璃製品 73.矽酸鈣板 74.礦纖板 75.防水膜、膠及毯 76.交通標誌及號誌 77.石材 78.不織布及止水帶 79.皂土 80.消防滅火及避難設備 81.化學材料 82.隔音材料 83.監測設備 84.停車設備 85.客土(含購土) 86.其他雜項材料']
+    ]],
+    ['二 . 勞務類', [
+      ['l1','(一)工資類(87-98)','87.泥水工 88.鋼筋工 89.模板工 90.混凝土工 91.油漆工 92.門窗安裝工 93.水電安裝工 94.土方工 95.鋼構組裝工 96.木工 97.非技術工 98.廢土處理'],
+      ['l2','(二)機具設備租金類(99-115)','99.挖土機租金 100.推土機租金 101.壓路機租金 102.刨路機租金 103.舖面機租金 104.裝載機租金 105.混凝土壓送車租金 106.灑水車租金 107.卡車租金 108.吊車租金 109.打樁機租金 110.鑽機租金 111.抽水機租金 112.鋼支撐材租金 113.施工架租金 114.搖管機租金 115.其他機具設備租金']
+    ]]
+  ];
+  function bgHTML(chk, a, b){
+    chk = chk || {};
+    const ci = new Set(chk.i || []), cc = new Set(chk.c || []);
+    const [y1,m1] = a.split('/').map(Number), [y2,m2] = b.split('/').map(Number);
+    const cb = on => on ? '☑' : '☐';
+    let h = '<div class="bg">';
+    h += '<div class="n">112年2月起發布之營造工程物價指數(CCI)，基期年由105年改為110年，即指數改以110年平均為100(過去為105年平均為100)。</div>';
+    h += '<div class="n">若對工程契約應用物價指數進行調整補貼核算方式或物價調整處理原則有疑問，請洽行政院公共工程委員會楊專門委員(02-87897631)；</div>';
+    h += '<div class="n">若對物價指數定義或CCI計算平台操作有相關疑問，請洽本總處張先生(02-23803455)。</div>';
+    h += '<div class="h">110年基期營造工程物價指數(CCI)計算平台(115年11月資料預計於115年12月8日 16:00發布)</div>';
+    h += '<div class="u">使 用 說 明：</div>';
+    h += '<div class="u">1、本平台可分別計算總指數及中分類不含特定個別項目之指數，請勾選欲扣除之個別項目(當跨中分類勾選時可分別呈現；另各中類之個別項目不可都勾選)。</div>';
+    h += '<div class="u">2、因本平台係為「計算總指數及中分類不含特定個別項目之指數」而設計，若需總指數、各大中分類及項目指數等資料，請至物價統計資料庫查詢。</div>';
+    h += '<div class="u">◉ 顯示所有項目 ○ 僅陳列常用項目</div>';
+    h += `<div class="u q">查詢期間: ${y1} 年 ${m1} 月 ~ ${y2} 年 ${m2} 月 <span class="b">執行預覽</span><span class="b">清除條件</span><span class="b">下載 CSV 檔</span></div>`;
+    PLAT.forEach(([sec, cats]) => {
+      h += `<div class="sec">${sec}</div>`;
+      cats.forEach(([id,label,items]) => {
+        h += `<div class="c"><div class="cl">${cb(cc.has(id))}${label}</div><div class="it">` +
+          items.split(' ').map(t => `<span>${cb(ci.has(parseInt(t,10)))}${t}</span>`).join('') + '</div></div>';
+      });
+    });
+    h += '<div class="u">註：由於受查者延誤或更正報價，最近3個月資料均可能修正。</div>';
+    h += '<div class="u">相關資料之參考 網址：操作指引、110年基期營造工程查價項目與權數、常用之大中類或個別項目指數、預告統計資料發布時間表(聯絡電話：02-23803455；E-mail：ccp@dgbas.gov.tw)</div>';
+    return h + '</div>';
+  }
+
+  const frame = (inner, n, N, bg) => `<div class="page">${bg||''}<div class="ph"><span>${stamp()}</span><span>營造工程物價指數(CCI)計算平台</span><span></span></div>${inner}<div class="pf"><span>${CCI_URL}</span><span>${n}/${N}</span></div></div>`;
+
+  /* ---------- 存成圖片 ---------- */
+  const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((res,rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('無法載入截圖元件'));
+    document.head.appendChild(s);
+  });
+  async function pageImg(i){
+    await loadH2C();
+    const cv = await html2canvas(document.querySelectorAll('#out .page')[i], {scale:2, backgroundColor:'#ffffff'});
+    return cv.toDataURL('image/png');
+  }
+  function dlUrl(u, name){ const a = document.createElement('a'); a.href = u; a.download = name; a.click(); }
+  $('#out').addEventListener('click', async e => {
+    const bi = e.target.closest('button[data-i]'), bc = e.target.closest('button[data-c]');
+    try {
+      if (bc) copyTables([document.querySelectorAll('#out .tbl')[+bc.dataset.c]]);
+      else if (bi) {
+        const n = +bi.dataset.i, u = await pageImg(n);
+        if (inFrame) showImgs([u]); else dlUrl(u, `CCI_${pad(n+1)}.png`);
+      }
+    } catch(err){ setStatus('操作失敗：' + err.message, 'err'); }
+  });
+  $('#btnImgs').onclick = async () => {
+    try {
+      setStatus('產生圖片中…');
+      const n = document.querySelectorAll('#out .page').length, urls = [];
+      for (let i=0;i<n;i++) urls.push(await pageImg(i));
+      if (inFrame) showImgs(urls);
+      else for (let i=0;i<n;i++){ dlUrl(urls[i], `CCI_${pad(i+1)}.png`); await new Promise(r => setTimeout(r,500)); }
+      setStatus('圖片完成。','ok');
+    } catch(err){ setStatus('存圖失敗：' + err.message, 'err'); }
+  };
+
+  /* ---------- 匯出 ---------- */
+  function collect(){
+    return [...document.querySelectorAll('#out .tbl')].map(t => ({
+      title: t.dataset.title,
+      rows: [...t.rows].map(r => [...r.cells].map(c => c.textContent.replace(/\s+/g,' ').trim()))
+    }));
+  }
+  const q = s => '"' + String(s).replace(/"/g,'""') + '"';
+  function toCSV(){ return '\ufeff' + collect().map(t => [q(t.title), ...t.rows.map(r=>r.map(q).join(','))].join('\r\n')).join('\r\n\r\n'); }
+  function toTSV(){ return collect().map(t => [t.title, ...t.rows.map(r=>r.join('\t'))].join('\n')).join('\n\n'); }
+
+  $('#btnCsv').onclick = () => {
+    const [a,b] = getRange(), blob = new Blob([toCSV()], {type:'text/csv;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob); link.download = `CCI_${a.replace('/','')}-${b.replace('/','')}.csv`;
+    link.click(); URL.revokeObjectURL(link.href);
+  };
+  /* ---------- 預覽區被擋下載／列印時的替代做法 ---------- */
+  const inFrame = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+  const loadScript = src => new Promise((res,rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('無法載入元件，請確認網路')); document.head.appendChild(s);
+  });
+  function saveBlob(blob, name){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // 複製成帶顏色的表格，貼到 Excel 會保留紅／黃底色
+  function copyTables(tables){
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-99999px;top:0;background:#fff;color:#000;font:13px sans-serif';
+    tables.forEach(t => {
+      const h = document.createElement('div'); h.textContent = t.dataset.title || ''; h.style.cssText = 'font-weight:700;margin:12px 0 4px';
+      box.appendChild(h); box.appendChild(t.cloneNode(true));
+    });
+    document.body.appendChild(box);
+    const r = document.createRange(); r.selectNodeContents(box);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+    s.removeAllRanges(); box.remove();
+    if (ok) { setStatus('已複製，到 Excel 按 Ctrl+V 貼上（顏色會一併保留）。','ok'); return; }
+    navigator.clipboard.writeText(toTSV())
+      .then(() => setStatus('已複製純文字，可貼到 Excel（沒有顏色）。','ok'))
+      .catch(() => setStatus('這個環境不允許複製，請改用「開新分頁」或把檔案存成 .html 開啟。','err'));
+  }
+  $('#btnCopy').onclick = () => copyTables([...document.querySelectorAll('#out .tbl')]);
+
+  // 圖片：在預覽區無法下載時，改成顯示圖片讓你右鍵／長按另存
+  function showImgs(urls){
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99;overflow:auto;padding:16px;text-align:center';
+    o.innerHTML = '<div style="color:#fff;margin-bottom:10px">在圖片上按右鍵（手機請長按）→ 另存圖片。　<button id="imgClose">關閉</button></div>' +
+      urls.map(u => `<img src="${u}" style="max-width:100%;margin:0 auto 12px;display:block;background:#fff">`).join('');
+    document.body.appendChild(o); o.querySelector('#imgClose').onclick = () => o.remove();
+  }
+
+  // 開新分頁：只放報表，到新分頁按 Ctrl+P 即可列印／存 PDF
+  function reportHTML(){
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    const pgs = [...document.querySelectorAll('#out .page')].map(e => e.outerHTML).join('');
+    return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>營造工程物價指數報表</title><style>${css}
+.tip{max-width:794px;margin:12px auto;padding:10px 14px;background:#fff8d8;border:1px solid #e0c96a;border-radius:8px;font:14px/1.6 sans-serif}</style></head><body><div class="tip no-print">按 Ctrl+P（Mac：⌘+P）即可列印或另存 PDF；列印設定請關閉「頁首及頁尾」，並勾選「背景圖形」。</div>${pgs}</body></html>`;
+  }
+  $('#btnOpen').onclick = () => {
+    const w = window.open('', '_blank');
+    if (!w) { setStatus('新分頁被瀏覽器擋住，請允許此頁開啟彈出視窗。','err'); return; }
+    w.document.open(); w.document.write(reportHTML()); w.document.close();
+  };
+  $('#btnPrint').onclick = () => { try { window.print(); } catch(e){ setStatus('這個環境不允許列印，請改按「開新分頁」。','err'); } };
+
+  // Excel（.xlsx，含紅／黃底色）
+  async function exportXlsx(){
+    setStatus('產生 Excel 中…');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    const wb = new ExcelJS.Workbook(), RED = 'FFF26D6D', YEL = 'FFFFE94D';
+    const fill = c => ({type:'pattern', pattern:'solid', fgColor:{argb:c}});
+    const thin = {style:'thin', color:{argb:'FF222222'}}, border = {top:thin, left:thin, bottom:thin, right:thin};
+    document.querySelectorAll('#out .page').forEach((pg,i) => {
+      const t = pg.querySelector('.tbl'); if (!t) return;
+      const ws = wb.addWorksheet('第' + (i+1) + '頁');
+      ws.addRow(['營造工程物價指數']).font = {bold:true, size:13};
+      ws.addRow(['資料來源：行政院主計總處']);
+      ws.addRow(['基期：民國110年=100']);
+      ws.addRow([]);
+      [...t.rows].forEach(tr => {
+        const cells = [...tr.cells];
+        const row = ws.addRow(cells.map((c,j) => { const x = c.textContent.trim(); return (j>0 && /^-?\d+(\.\d+)?$/.test(x)) ? Number(x) : x; }));
+        cells.forEach((c,j) => {
+          const cell = row.getCell(j+1);
+          cell.border = border; cell.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+          if (typeof cell.value === 'number') cell.numFmt = '0.00';
+          if (c.tagName === 'TH' && c.classList.contains('hi')) cell.fill = fill(YEL);
+          else if (tr.classList.contains('first')) cell.fill = fill(RED);
+          else if (tr.classList.contains('last')) cell.fill = fill(YEL);
+          else if (c.classList.contains('s')) cell.fill = fill(RED);
+          else if (c.classList.contains('e')) cell.fill = fill(YEL);
+        });
+      });
+      for (let j=1; j<=t.rows[0].cells.length; j++) ws.getColumn(j).width = j===1 ? 12 : 18;
+    });
+    const buf = await wb.xlsx.writeBuffer(), [a,b] = getRange();
+    saveBlob(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `CCI_${a.replace('/','')}-${b.replace('/','')}.xlsx`);
+    setStatus(inFrame ? '已送出下載。若沒有出現檔案，代表預覽區擋下載，請改用「複製全部」貼到 Excel。' : '已產生 Excel 檔。','ok');
+  }
+  $('#btnXlsx').onclick = () => exportXlsx().catch(err => setStatus('產生 Excel 失敗：' + err.message,'err'));
+
+  /* ---------- 匯入／解析 ---------- */
+  const norm = s => String(s).replace(/[\s\[\]【】()（）]/g,'');
+  const NORM = {};
+  Object.entries(COLS).forEach(([k,l]) => { NORM[norm(l)] = k; NORM[norm(l).replace(/指數$/,'')] = k; });
+  const keyOf = h => { const n = norm(h); return NORM[n] || NORM[n.replace(/指數$/,'')] || null; };
+
+  function parseDelim(text){
+    const d = (text.split(/\r?\n/)[0]||'').includes('\t') ? '\t' : ',';
+    const rows=[]; let row=[], cell='', inq=false;
+    for (let i=0;i<text.length;i++){
+      const c = text[i];
+      if (inq) { if (c==='"') { if (text[i+1]==='"') { cell+='"'; i++; } else inq=false; } else cell+=c; }
+      else if (c==='"') inq=true;
+      else if (c===d) { row.push(cell); cell=''; }
+      else if (c==='\n') { row.push(cell); rows.push(row); row=[]; cell=''; }
+      else if (c!=='\r') cell+=c;
+    }
+    row.push(cell); rows.push(row);
+    return rows;
+  }
+  function htmlToRows(html){
+    const doc = new DOMParser().parseFromString(html,'text/html'), rows=[];
+    doc.querySelectorAll('table tr').forEach(tr => rows.push([...tr.children].map(c=>c.textContent.replace(/\s+/g,' ').trim())));
+    return rows;
+  }
+  function ingestRows(rows){
+    const re = /^(\d{2,3})\/(\d{1,2})$/;
+    let colmap = null, months = new Set(), cells = 0, unknown = new Set();
+    rows.forEach(r => {
+      const m = r.map(keyOf);
+      if (m.some(Boolean)) { colmap = m; r.forEach((h,i)=>{ if(!m[i] && i>0 && h.trim()) unknown.add(h.trim()); }); return; }
+      if (!colmap) return;
+      const ymCell = r.find(c => re.test(c.trim()));
+      if (!ymCell) return;
+      const [,y,mo] = ymCell.trim().match(re), ym = y+'/'+pad(mo);
+      r.forEach((c,i) => {
+        if (!colmap[i]) return;
+        const v = parseFloat(String(c).replace(/,/g,''));
+        if (!isNaN(v)) { put(ym, colmap[i], v); cells++; months.add(ym); }
+      });
+    });
+    return { cells, months:[...months].sort(), unknown:[...unknown] };
+  }
+  function ingestText(text){
+    const rows = /<table/i.test(text) ? htmlToRows(text) : parseDelim(text);
+    const oldLast = avail().slice(-1)[0], wasAtEnd = getRange()[1] === oldLast;
+    const r = ingestRows(rows);
+    if (r.cells && wasAtEnd) {            // 原本選到最新月份的話，匯入新月份後自動延伸到最新
+      const nl = avail().slice(-1)[0]; fillSelects(true); const [y,m] = nl.split('/').map(Number);
+      $('#ey').value = y; $('#em').value = m;
+    }
+    if (!r.cells) { setStatus('沒有解析到可用資料：請確認內容含標題列（欄位名稱需與平台相同）與「年/月」列（例 115/11）。','err'); return false; }
+    fillSelects(true); render();
+    setStatus(`已合併 ${r.cells} 筆數值，涵蓋 ${r.months[0]} ～ ${r.months[r.months.length-1]}。` + (r.unknown.length ? ` 有 ${r.unknown.length} 個欄位無法辨識，已略過。` : ''), 'ok');
+    return true;
+  }
+
+  $('#file').onchange = async e => {
+    for (const f of e.target.files) {
+      let buf = await f.arrayBuffer(), txt = new TextDecoder('utf-8').decode(buf);
+      if (txt.includes('\ufffd')) { try { txt = new TextDecoder('big5').decode(buf); } catch(_){} }  // 舊版 CSV 可能是 Big5
+      ingestText(txt);
+    }
+    e.target.value = '';
+  };
+  $('#btnPaste').onclick = () => ingestText($('#paste').value);
+
+  /* ---------- 自動讀取最新資料（cci.json，由 GitHub 排程更新） ---------- */
+  async function loadRemote(manual){
+    if (!DATA_URL) { if (manual) setStatus('尚未設定資料網址（程式最上方的 DATA_URL）。','err'); return; }
+    try {
+      const res = await fetch(DATA_URL + (DATA_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache:'no-store'});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      if (!j || !j.months) throw new Error('檔案格式不對');
+      const oldLast = avail().slice(-1)[0], wasAtEnd = getRange()[1] === oldLast;
+      Object.entries(j.months).forEach(([ym, vals]) => Object.entries(vals).forEach(([k, v]) => {
+        if (COLS[k] && typeof v === 'number') put(ym, k, v);
+      }));
+      fillSelects(true);
+      if (wasAtEnd) { const [y,m] = avail().slice(-1)[0].split('/').map(Number); $('#ey').value = y; $('#em').value = m; }
+      render();
+      const t = (j.updated || '').replace('T',' ').slice(0,16);
+      $('#status').textContent += t ? `　資料更新時間：${t}` : '';
+    } catch (e) {
+      setStatus('讀取最新資料失敗（' + e.message + '），目前顯示內建資料（到 115/10）。', 'err');
+    }
+  }
+  $('#btnReload').onclick = () => loadRemote(true);
+
+  /* ---------- 快捷與初始化 ---------- */
+  // 改選年月後不會自動更新，要按「送出」才會產生報表
+  ['sy','sm','ey','em'].forEach(i => $('#'+i).addEventListener('change', () => setStatus('已變更查詢期間，請按「送出」。')));
+  $('#btnSubmit').onclick = render;
+  $('#btnAll').onclick = () => { const a=avail(); setRange(a[0],a[a.length-1]); render(); };
+  $('#btn12').onclick  = () => { const a=avail(); setRange(a[Math.max(0,a.length-12)],a[a.length-1]); render(); };
+  $('#btn6').onclick   = () => { const a=avail(); setRange(a[Math.max(0,a.length-6)],a[a.length-1]); render(); };
+
+  fillSelects(false);
+  render();
+  loadRemote(false);
+})();
+</script>
